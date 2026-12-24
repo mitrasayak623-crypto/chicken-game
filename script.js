@@ -550,32 +550,23 @@ class World {
     ctx.fill();
   }
 
-  draw(ctx) {
-    if (!this.sky) {
-      this.sky = ctx.createLinearGradient(0, 0, 0, this.G);
-      this.sky.addColorStop(0, '#5fb8e6');
-      this.sky.addColorStop(1, '#c4ecfb');
-    }
-    ctx.fillStyle = this.sky;
-    ctx.fillRect(0, 0, this.W, this.H);
+  draw(ctx, score) {
+  const night = Math.floor(score / 1000) % 2 === 1;
 
-    ctx.fillStyle = '#ffe28a';
-    ctx.beginPath();
-    ctx.arc(800, 90, 42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,226,138,0.25)';
-    ctx.beginPath();
-    ctx.arc(800, 90, 62, 0, Math.PI * 2);
-    ctx.fill();
+  const sky = ctx.createLinearGradient(0, 0, 0, this.G);
 
-    for (const c of this.clouds) this.cloud(ctx, c.x, c.y, c.s);
-
-    this.hill(ctx, this.far, 330, 34, 0.006, '#9fd59a');
-    this.hill(ctx, this.mid, 380, 26, 0.011, '#7cc46f');
-    for (const tr of this.trees) this.tree(ctx, tr.x, tr.s, tr.k);
-
-    this.ground(ctx);
+  if (night) {
+    sky.addColorStop(0, "#101b42");
+    sky.addColorStop(1, "#526b9b");
+  } else {
+    sky.addColorStop(0, "#5fb8e6");
+    sky.addColorStop(1, "#c4ecfb");
   }
+
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, this.W, this.H);
+  this.ground(ctx);
+}
 
   ground(ctx) {
     const G = this.G;
@@ -1220,6 +1211,12 @@ function gameOver() {
   const prevBest = best;
   const isBest = score > prevBest;
   best = Math.max(best, score);
+
+try {
+  localStorage.setItem(BEST_KEY, String(best));
+} catch (error) {
+  console.log("High score could not be saved");
+}
   lastRun = { score, perfects, dist: Math.floor(dist), rank: 0 };
 
   $('finalScore').textContent = score.toLocaleString();
@@ -1247,7 +1244,12 @@ function saveScore() {
   const msg = $('savedMsg');
   msg.hidden = false;
   msg.textContent = `Saved! You’re #${lastRun.rank} on the scoreboard.`;
-  best = Scoreboard.best();
+  try {
+    localStorage.setItem(BEST_KEY, String(best));
+  } catch (error) {
+    console.log("High score could not be saved");
+  }
+  best = Math.max(best, Scoreboard.best());
   $('againBtn').focus();
 }
 
@@ -1292,6 +1294,16 @@ $('boardBack').addEventListener('click', () => showScreen(boardReturn));
 $('boardClear').addEventListener('click', () => {
   if (confirm('Clear all saved scores on this device?')) {
     Scoreboard.clear();
+    try {
+  localStorage.removeItem(BEST_KEY);
+} catch (error) {
+  console.log("Storage unavailable");
+}
+    try {
+      localStorage.setItem(BEST_KEY, '0');
+    } catch (error) {
+      console.log("High score could not be cleared");
+    }
     best = 0;
     renderBoard();
   }
