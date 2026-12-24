@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#5fb8e6" />
+    <title>Scream for It – Chicken Run</title>
+    <meta name="description" content="A voice-controlled endless runner. Whisper to hop, scream to leap." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="stage">
+        <canvas id="game" aria-label="Game: a chicken running and jumping over obstacles" role="img"></canvas>
+
+        <div id="hud" class="hud" aria-live="off">
+          <div class="hud-scores">
+            <div class="hud-score"><span class="hud-label">Score</span><span id="score">0</span></div>
+            <div class="hud-best"><span class="hud-label">Best</span><span id="best">0</span></div>
+          </div>
+          <div class="hud-buttons">
+            <button class="icon-btn" id="musicBtn" type="button" aria-pressed="true" aria-label="Toggle music">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M9 18V6l11-2v12" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill-opacity="0"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="meter" id="meter">
+          <div class="meter-head">
+            <span id="meterLabel">Voice</span>
+            <span id="powerText">Jump 0%</span>
+          </div>
+          <div class="meter-track" aria-hidden="true">
+            <div class="meter-fill" id="meterFill"></div>
+            <div class="meter-gate" id="meterGate" title="Noise gate"></div>
+            <div class="meter-peak" id="meterPeak"></div>
+          </div>
+          <div class="meter-scale" aria-hidden="true"><span>quiet</span><span>hop</span><span>jump</span><span>SCREAM</span></div>
+        </div>
+
+        <!-- Main menu -->
+        <section class="screen active" id="menu" aria-labelledby="title">
+          <div class="panel">
+            <h1 id="title" class="title">Scream <span>for It</span></h1>
+            <p class="subtitle">Chicken Run</p>
+            <p class="lead">Your voice is the jump button. A soft &ldquo;hup&rdquo; is a little hop, a full scream is a huge leap. Match your volume to the obstacle.</p>
+            <div class="btn-row">
+              <button class="btn primary" id="playBtn" type="button">Play</button>
+              <button class="btn" id="boardBtn" type="button">Scoreboard</button>
+            </div>
+            <div class="settings">
+              <label for="sens">Mic sensitivity <output id="sensOut">6</output></label>
+              <input type="range" id="sens" min="1" max="10" step="1" value="6" />
+              <button class="link-btn" id="calBtn" type="button" hidden>Recalibrate mic</button>
+            </div>
+            <p class="mic-msg" id="micMsg" role="status"></p>
+            <div class="btn-row" id="kbRow" hidden>
+              <button class="btn small" id="kbBtn" type="button">Play with keyboard</button>
+              <a class="btn small" href="./index.html" target="_blank" rel="noopener">Open in new tab</a>
+            </div>
+            <p class="hint key-hint">Backup controls: hold <kbd>Space</kbd> / <kbd>&uarr;</kbd> or press and hold the screen. Longer hold = higher jump. <kbd>P</kbd> pauses.</p>
+            <p class="hint touch-hint">No mic? Press and hold anywhere on the game. Longer hold = higher jump.</p>
+            <p class="rotate-hint">Tip: turn your phone sideways for a wider view.</p>
+          </div>
+        </section>
+
+        <!-- Countdown / calibration -->
+        <section class="screen" id="countdown" aria-live="assertive">
+          <div class="count">
+            <div class="count-big" id="countBig">3</div>
+            <div class="count-sub" id="countSub">Get ready</div>
+          </div>
+        </section>
+
+        <!-- Pause -->
+        <section class="screen" id="pause" aria-labelledby="pauseTitle">
+          <div class="panel">
+            <h2 id="pauseTitle" class="title small">Paused</h2>
+            <div class="btn-col">
+              <button class="btn primary" id="resumeBtn" type="button">Resume</button>
+              <button class="btn" id="restartBtn" type="button">Restart</button>
+              <button class="btn" id="recalBtn" type="button">Recalibrate mic</button>
+              <button class="btn" id="menuBtn" type="button">Main menu</button>
+            </div>
+            <div class="settings">
+              <label for="sens2">Mic sensitivity <output id="sensOut2">6</output></label>
+              <input type="range" id="sens2" min="1" max="10" step="1" value="6" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Game over -->
+        <section class="screen" id="over" aria-labelledby="overTitle">
+          <div class="panel">
+            <h2 id="overTitle" class="title small">Fried Chicken!</h2>
+            <p class="new-best" id="newBest" hidden>New best score!</p>
+            <div class="final-score"><span id="finalScore">0</span><span class="hud-label">points</span></div>
+            <dl class="stats">
+              <div><dt>Distance</dt><dd id="statDist">0 m</dd></div>
+              <div><dt>Cleared</dt><dd id="statCleared">0</dd></div>
+              <div><dt>Perfect</dt><dd id="statPerfect">0</dd></div>
+              <div><dt>Best</dt><dd id="statBest">0</dd></div>
+            </dl>
+            <form id="nameForm" class="name-form" hidden>
+              <label for="nameInput">You made the scoreboard! Your name</label>
+              <div class="name-row">
+                <input id="nameInput" type="text" maxlength="14" autocomplete="nickname" placeholder="Chicken" />
+                <button class="btn small primary" type="submit">Save</button>
+              </div>
+            </form>
+            <p class="saved" id="savedMsg" role="status" hidden></p>
+            <div class="btn-row">
+              <button class="btn primary" id="againBtn" type="button">Play again</button>
+              <button class="btn" id="overBoardBtn" type="button">Scoreboard</button>
+              <button class="btn" id="overMenuBtn" type="button">Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Scoreboard -->
+        <section class="screen" id="board" aria-labelledby="boardTitle">
+          <div class="panel wide">
+            <h2 id="boardTitle" class="title small">Scoreboard</h2>
+            <table class="board-table">
+              <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Perfect</th><th scope="col">Distance</th></tr></thead>
+              <tbody id="boardBody"></tbody>
+            </table>
+            <p class="empty" id="boardEmpty">No scores yet. Go scream!</p>
+            <div class="btn-row">
+              <button class="btn primary" id="boardBack" type="button">Back</button>
+              <button class="btn small" id="boardClear" type="button">Clear scores</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="./script.js" defer></script>
+  </body>
+</html>
