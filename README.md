@@ -131,13 +131,13 @@ scream-for-it/
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone <OUR_GITHUB_REPOSITORY_URL>
 ```
 
 ### 2. Open the project folder
 
 ```bash
-cd <YOUR_PROJECT_FOLDER>
+cd <PROJECT_FOLDER>
 ```
 
 ### 3. Start a local web server
@@ -164,13 +164,6 @@ The game is deployed using **Vercel**.
 
 🌐 **Play the game:** https://chicken-game-phi.vercel.app
 
-To deploy your own copy:
-
-1. Push the project files to a GitHub repository.
-2. Import the repository into Vercel.
-3. Deploy it as a static site.
-4. No framework preset, build command, or output directory is needed for this plain HTML/CSS/JavaScript project.
-5. Open the generated HTTPS deployment URL and allow microphone access.
 
 ## Browser Compatibility
 
