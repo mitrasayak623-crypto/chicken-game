@@ -455,6 +455,23 @@ function drawChicken(ctx, c, t) {
   ctx.stroke();
   ctx.restore();
 
+  // Santa hat
+  ctx.fillStyle = '#d92f3d';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(2, -64);
+  ctx.quadraticCurveTo(1, -85, 18, -82);
+  ctx.quadraticCurveTo(28, -81, 29, -70);
+  ctx.quadraticCurveTo(20, -76, 21, -64);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fffaf0';
+  ctx.fillRect(1, -66, 23, 6);
+  ctx.beginPath();
+  ctx.arc(29, -70, 5, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
@@ -550,23 +567,47 @@ class World {
     ctx.fill();
   }
 
-  draw(ctx, score) {
-  const night = Math.floor(score / 1000) % 2 === 1;
+  // Switch between day and night every 1,000 points.
+  draw(ctx, score = 0) {
+    const night = Math.floor(score / 1000) % 2 === 1;
+    const sky = ctx.createLinearGradient(0, 0, 0, this.G);
+    sky.addColorStop(0, night ? '#101b42' : '#5fb8e6');
+    sky.addColorStop(1, night ? '#536b94' : '#c4ecfb');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, this.W, this.H);
 
-  const sky = ctx.createLinearGradient(0, 0, 0, this.G);
+    if (night) {
+      ctx.fillStyle = '#fff5d5';
+      for (let i = 0; i < 45; i++) {
+        ctx.beginPath();
+        ctx.arc((i * 137 + 31) % this.W, 20 + (i * 53) % 220,
+          1 + i % 3 * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = night ? '#fff4d5' : '#ffe28a';
+    ctx.beginPath();
+    ctx.arc(this.W - 150, 90, 42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = night ? 0.22 : 0.75;
+    for (const c of this.clouds) this.cloud(ctx, c.x, c.y, c.s);
+    ctx.restore();
+    this.hill(ctx, this.far, 330, 34, 0.006, night ? '#34496a' : '#9fd59a');
+    this.hill(ctx, this.mid, 380, 26, 0.011, night ? '#263e53' : '#7cc46f');
+    for (const tr of this.trees) this.tree(ctx, tr.x, tr.s, tr.k);
+    this.ground(ctx);
 
-  if (night) {
-    sky.addColorStop(0, "#101b42");
-    sky.addColorStop(1, "#526b9b");
-  } else {
-    sky.addColorStop(0, "#5fb8e6");
-    sky.addColorStop(1, "#c4ecfb");
+    // Snowfall, drawn with canvas (no external assets).
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 38; i++) {
+      const x = ((i * 83 - this.near * 0.12) % this.W + this.W) % this.W;
+      const y = (i * 47 + this.near * 0.18) % this.G;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5 + i % 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, this.W, this.H);
-  this.ground(ctx);
-}
 
   ground(ctx) {
     const G = this.G;
@@ -602,18 +643,22 @@ class World {
 }
 
 function crate(ctx, x, y, w, h) {
-  ctx.fillStyle = '#d08f4f';
+  ctx.save();
+  ctx.fillStyle = '#c83242';
   ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = '#8a5228';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(x + 5, y + 5, w - 10, h - 10);
-  ctx.beginPath();
-  ctx.moveTo(x + 7, y + 7);
-  ctx.lineTo(x + w - 7, y + h - 7);
-  ctx.stroke();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.strokeRect(x, y, w, h);
+  ctx.fillStyle = '#ffd56a';
+  ctx.fillRect(x + w * 0.4, y, w * 0.2, h);
+  ctx.fillRect(x, y + h * 0.2, w, h * 0.13);
+  ctx.strokeStyle = '#ffd56a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.38, y + 3, w * 0.13, 4, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(x + w * 0.62, y + 3, w * 0.13, 4, 0.4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawObstacle(ctx, o, G) {
@@ -949,7 +994,16 @@ let bufferedAt = -1;
 let bufferedLevel = 0;
 let lastJumpPower = 0;
 let meterPeak = 0;
-let best = Scoreboard.best();
+const BEST_KEY = 'scream-chicken-best-v1';
+function loadBest() {
+  try {
+    return Math.max(Scoreboard.best(), Number(localStorage.getItem(BEST_KEY)) || 0);
+  } catch { return Scoreboard.best(); }
+}
+function storeBest(value) {
+  try { localStorage.setItem(BEST_KEY, String(value)); } catch {}
+}
+let best = loadBest();
 let shownScore = -1;
 let lastRun = null;
 
@@ -1211,12 +1265,7 @@ function gameOver() {
   const prevBest = best;
   const isBest = score > prevBest;
   best = Math.max(best, score);
-
-try {
-  localStorage.setItem(BEST_KEY, String(best));
-} catch (error) {
-  console.log("High score could not be saved");
-}
+  storeBest(best);
   lastRun = { score, perfects, dist: Math.floor(dist), rank: 0 };
 
   $('finalScore').textContent = score.toLocaleString();
@@ -1244,11 +1293,6 @@ function saveScore() {
   const msg = $('savedMsg');
   msg.hidden = false;
   msg.textContent = `Saved! You’re #${lastRun.rank} on the scoreboard.`;
-  try {
-    localStorage.setItem(BEST_KEY, String(best));
-  } catch (error) {
-    console.log("High score could not be saved");
-  }
   best = Math.max(best, Scoreboard.best());
   $('againBtn').focus();
 }
@@ -1294,17 +1338,8 @@ $('boardBack').addEventListener('click', () => showScreen(boardReturn));
 $('boardClear').addEventListener('click', () => {
   if (confirm('Clear all saved scores on this device?')) {
     Scoreboard.clear();
-    try {
-  localStorage.removeItem(BEST_KEY);
-} catch (error) {
-  console.log("Storage unavailable");
-}
-    try {
-      localStorage.setItem(BEST_KEY, '0');
-    } catch (error) {
-      console.log("High score could not be cleared");
-    }
     best = 0;
+    storeBest(0);
     renderBoard();
   }
 });
@@ -1554,10 +1589,10 @@ function render() {
   const sx = shake ? (Math.random() - 0.5) * shake : 0;
   const sy = shake ? (Math.random() - 0.5) * shake : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = '#5fb8e6';
+  ctx.fillStyle = Math.floor(currentScore() / 1000) % 2 ? '#101b42' : '#5fb8e6';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(scale, 0, 0, scale, sx * scale, (offY + sy) * scale);
-  world.draw(ctx);
+  world.draw(ctx, currentScore());
 
   for (const o of obstacles) drawObstacle(ctx, o, GROUND);
 
